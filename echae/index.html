@@ -13,6 +13,12 @@ h1{font-size:19px;margin-bottom:8px}
 p{font-size:14.5px;line-height:1.7;color:#666;word-break:keep-all;max-width:340px}
 button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius:12px;background:#1a1a1a;color:#fff;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}
 #n{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:min(460px,calc(100% - 32px));padding:14px 20px;border-radius:12px;background:#1a1a1a;color:#fff;font:500 14.5px/1.6 -apple-system,"Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:9}
+#e{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px;z-index:8;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;text-align:center;color:#1a1a1a}
+#e div{width:min(380px,100%);background:#fff;border-radius:20px;padding:28px 24px 18px;display:flex;flex-direction:column;align-items:center}
+#e img{width:80px;height:80px}
+#e button{width:100%}
+#e #ex{margin-top:4px;background:none;color:#666;font-weight:500;font-size:14.5px;padding:12px}
+#e input{width:100%;margin-top:14px;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:13px}
 [hidden]{display:none!important}
 </style></head>
 <body><main id="m" hidden>
@@ -20,12 +26,17 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
 <p id="t"></p>
 <button id="go" type="button">바탕화면에 추가</button>
 </main>
+<div id="e" role="dialog" aria-modal="true" hidden><div>
+<img id="ei" src="icon.png" alt=""><h1 id="eh"></h1><p id="et"></p>
+<input id="ea" readonly hidden>
+<button id="ec" type="button">주소 복사</button><button id="ex" type="button">닫기</button>
+</div></div>
 <div id="n" role="status" hidden></div>
 <script>
 (function(){
   /* 이 페이지는 대시보드를 그대로 띄우는 틀입니다. 대시보드 안의 「바로가기」를 누르면 크롬 「설치」 확인이 바로 뜹니다.
      OK = 등록된 대시보드인지 확인하는 값 (주소가 아님). 대시보드 주소는 # 뒤로 받아 이 PC 브라우저에만 저장합니다. */
-  var SLUG = 'echae', OK = {"hub": "f503a0031bf75e999d1d2c774b96640242595219f1c4967a80aa73c041fa4a1f", "lightnow": "d6d66581fc5771ecb23b314fd0894404bf403cfd86e212aab05a942a7363f5eb", "artmade": "a6db9aead15e3b80b75800c069eca6e98d7e9413fc0f04ee03a06931fc6898f1", "unios": "fa8c9698ffb3ec866b1b89cfaa8df0ab096a1dd8fc1abebe9922d29e094727cd", "lino": "3a20abc238a21301c7ec0fa1e60c641e52df8e3dfdb0e92b304482c171b15b69", "echae": "5b77f9050fbebd7efa8eb9ad8709bdbbed8caf771f2b4e69568e3a27473aefea"}, BASE = '/dashboard/';
+  var SLUG = 'echae', OK = {"hub": "f503a0031bf75e999d1d2c774b96640242595219f1c4967a80aa73c041fa4a1f", "lightnow": "d6d66581fc5771ecb23b314fd0894404bf403cfd86e212aab05a942a7363f5eb", "artmade": "a6db9aead15e3b80b75800c069eca6e98d7e9413fc0f04ee03a06931fc6898f1", "unios": "fa8c9698ffb3ec866b1b89cfaa8df0ab096a1dd8fc1abebe9922d29e094727cd", "lino": "3a20abc238a21301c7ec0fa1e60c641e52df8e3dfdb0e92b304482c171b15b69", "echae": "5b77f9050fbebd7efa8eb9ad8709bdbbed8caf771f2b4e69568e3a27473aefea"}, NAMES = {"hub": "Alive 재고 대시보드", "lightnow": "라잇나우 재고 대시보드", "artmade": "아트메이드 재고 대시보드", "unios": "유니오스 재고 대시보드", "lino": "리노꼴렉트 재고 대시보드", "echae": "이채얼라이브 재고 대시보드"}, BASE = '/dashboard/';
   var RE = /^[A-Za-z0-9_-]{40,}$/, FROM = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/, $ = function(i){ return document.getElementById(i); };
   var edge = / Edg\//.test(navigator.userAgent), pop = /[?&]pop=1/.test(location.search), evt = null, busy = false;
   function get(){ try { var v = localStorage.getItem('aliveDash:' + SLUG) || ''; return RE.test(v) ? v : ''; } catch (e) { return ''; } }
@@ -46,11 +57,24 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
   function hop(){ if (hops > 2 || document.visibilityState !== 'visible') return home(); hops++; location.href = BASE + 'back.html'; }
   addEventListener('pageshow', function(e){ if (!e.persisted) return; home(); keep('aliveSay'); if (hops < 3) [1500, 4000, 8000].forEach(function(t){ setTimeout(function(){ if (!document.hasFocus()) hop(); }, t); }); });
   var MSG = {
-    ok: edge ? '새로 뜬 창에서 「바탕 화면 바로 가기 만들기」를 체크하고 「허용」을 누르세요.' : '바탕화면에 추가했습니다.',
+    ok: '바탕화면에 추가했습니다.',
     cancel: '취소했습니다. 다시 누르면 만들 수 있습니다.',
-    have: '이 PC에는 이미 만들어져 있습니다. 바탕화면에서 지우셨다면 ' + (edge ? '엣지 주소창에 edge://apps' : '크롬 주소창에 chrome://apps') + ' 를 넣고, 로고를 오른쪽 클릭해 바로가기를 다시 만드세요.',
+    have: '이 PC에는 이미 만들어져 있습니다. 바탕화면에서 지우셨다면 크롬 주소창에 chrome://apps 를 넣고, 로고를 오른쪽 클릭해 바로가기를 다시 만드세요.',
     none: '주소창 오른쪽 끝의 설치 아이콘을 누르거나, 크롬으로 열어 주세요.'
   };
+  /* 엣지: 설치하면 작업 표시줄·시작 화면 고정을 기본으로 켠 창이 뜨고 사이트가 바꿀 수 없음 → 설치를 부르지 않고 크롬에서 만들게 안내 */
+  function toChrome(s, id){
+    var u = location.origin + BASE + s + '/?pop=1#' + id;
+    $('ei').src = BASE + s + '/icon.png'; $('eh').textContent = NAMES[s]; $('ea').hidden = true; $('ec').hidden = false;
+    $('et').textContent = '바탕화면 아이콘은 크롬에서 만들 수 있습니다. 주소를 복사해 크롬 주소창에 붙여넣어 주세요.';
+    $('ec').onclick = function(){
+      function done(){ $('ec').hidden = true; $('et').textContent = '복사했습니다. 크롬 주소창에 붙여넣고 「바탕화면에 추가」를 누르세요.'; }
+      function hand(){ var i = $('ea'); i.value = u; i.hidden = false; i.focus(); i.select(); $('ec').hidden = true; $('et').textContent = '아래 주소를 Ctrl+C 로 복사해 크롬 주소창에 붙여넣어 주세요.'; }
+      try { navigator.clipboard.writeText(u).then(done, hand); } catch (e) { hand(); }
+    };
+    $('ex').onclick = function(){ $('e').hidden = true; if (pop) window.close(); };
+    $('e').hidden = false; $('ec').focus();
+  }
   addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); evt = e; });
 
   function make(s, id){   // → 'ok' | 'cancel' | 'have' | 'none' | 'pop'
@@ -59,6 +83,7 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
     function back(r){ if (other) { link.href = mine; if (!later) history.replaceState(null, '', here); } busy = false; return r; }
     return check(s, id).then(function(ok){
       if (!ok) return 'none';
+      if (edge) { toChrome(s, id); return ''; }
       put(s, id);
       if (other) {   // 모음 화면에서 다른 업체: 주소와 이름표를 잠깐 그 업체 것으로 바꿔 설치 확인이 한 번만 뜨게 함
         if (typeof navigator.install !== 'function') return 'pop';
@@ -74,7 +99,7 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
         var api = typeof navigator.install === 'function';
         return Promise.resolve(r).then(function(v){
           if (v && v.outcome === 'dismissed') return 'cancel';
-          if (api && !edge && !pop) { keep('aliveSay', MSG.ok); hops = 0; if (other) { later = true; keep('aliveBack', here); } setTimeout(hop, 900); }
+          if (api && !pop) { keep('aliveSay', MSG.ok); hops = 0; if (other) { later = true; keep('aliveBack', here); } setTimeout(hop, 900); }
           return 'ok';
         });
       });
@@ -93,8 +118,13 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
   function open(id){
     if (pop) {   // 예전 주소(script.google.com)로 연 대시보드에서 누른 경우의 작은 창
       history.replaceState(null, '', BASE + SLUG + '/?pop=1');
-      say(edge ? '「설치」를 누른 뒤 「바탕 화면 바로 가기 만들기」를 체크하고 「허용」을 누르세요.' : '버튼을 누르고 「설치」를 누르면 바탕화면에 아이콘이 생깁니다.', true);
-      $('go').onclick = function(){ make(SLUG, id).then(function(r){ if (!r) return; say(MSG[r], r === 'cancel'); if (r === 'ok' && !edge) setTimeout(function(){ window.close(); }, 1500); }); };
+      if (edge) { toChrome(SLUG, id); return; }
+      say('버튼을 누르고 「설치」를 누르면 바탕화면에 아이콘이 생깁니다.', true);
+      $('go').onclick = function(){ make(SLUG, id).then(function(r){
+        if (!r) return; say(MSG[r], r === 'cancel'); if (r !== 'ok') return;
+        setTimeout(function(){ window.close(); }, 1500);
+        setTimeout(function(){ location.replace(BASE + SLUG + '/#' + id); }, 2300);   // 주소를 붙여넣어 연 탭은 스스로 닫지 못함 → 대시보드로
+      }); };
       return;
     }
     if (location.hash.slice(1) !== id && !/[?&]app=1/.test(location.search)) history.replaceState(null, '', BASE + SLUG + '/#' + id);   // 주소창 주소를 복사해 보내도 열리게
