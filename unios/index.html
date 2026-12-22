@@ -12,7 +12,6 @@ img{width:96px;height:96px;margin-bottom:16px}
 h1{font-size:19px;margin-bottom:8px}
 p{font-size:14.5px;line-height:1.7;color:#666;word-break:keep-all;max-width:340px}
 button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius:12px;background:#1a1a1a;color:#fff;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}
-#alt{margin-top:16px;font-size:13.5px;color:#666}
 #n{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:min(460px,calc(100% - 32px));padding:14px 20px;border-radius:12px;background:#1a1a1a;color:#fff;font:500 14.5px/1.6 -apple-system,"Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:9}
 #e{position:fixed;left:24px;top:24px;width:min(400px,calc(100% - 48px));background:#fff;border-radius:20px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.28);z-index:8;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1a1a1a}
 #e h1{font-size:18px;margin-bottom:14px}
@@ -32,12 +31,11 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
 <img src="icon.png" alt=""><h1>유니오스 재고 대시보드</h1>
 <p id="t"></p>
 <button id="go" type="button">바탕화면에 추가</button>
-<a id="alt" href="#" hidden>크롬이 없나요? 엣지에 만들기</a>
 </main>
 <div id="e" role="dialog" hidden>
-<h1>엣지가 띄운 창에서 이렇게 맞춰 주세요</h1>
-<ul><li><i></i>작업 표시줄에 고정<b>눌러서 끄기</b></li><li><i></i>시작 화면에 고정<b>눌러서 끄기</b></li><li class="on"><i>✓</i>바탕 화면 바로 가기 만들기<b>눌러서 켜기</b></li></ul>
-<p>그다음 <strong>「허용」</strong>을 누르면 바탕화면에 아이콘만 생깁니다.</p>
+<h1>옆 창에서 세 번만 누르고 「허용」</h1>
+<ul><li><i></i>작업 표시줄에 고정<b>① 눌러서 끄기</b></li><li><i></i>시작 화면에 고정<b>② 눌러서 끄기</b></li><li class="on"><i>✓</i>바탕 화면 바로 가기 만들기<b>③ 눌러서 켜기</b></li></ul>
+<p>마지막으로 <strong>「허용」</strong>을 누르면 바탕화면에 아이콘만 생깁니다.</p>
 <button id="ex" type="button">다 했습니다</button>
 </div>
 <div id="n" role="status" hidden></div>
@@ -56,7 +54,7 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
       return Array.prototype.map.call(new Uint8Array(d), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('') === OK[s];
     });
   }
-  function say(t, btn){ $('t').textContent = t; $('go').hidden = !btn; $('alt').hidden = true; $('m').hidden = false; }
+  function say(t, btn){ $('t').textContent = t; $('go').hidden = !btn; $('m').hidden = false; }
   function note(t, ms){ var n = $('n'); n.textContent = t; n.hidden = false; clearTimeout(note.h); note.h = setTimeout(function(){ n.hidden = true; }, ms || 4000); }
   function keep(k, v){ try { if (v === undefined) { v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } sessionStorage.setItem(k, v); } catch (e) {} }
   /* 설치가 끝나면 크롬이 「설치 완료 · 닫기」 창을 한 번 더 띄웁니다. 빈 페이지에 갔다가 바로 돌아오면 그 창만 닫히고 대시보드는 그대로입니다.
@@ -76,20 +74,6 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
   function finish(){   // 작은 창을 닫음. 주소를 붙여넣어 연 탭은 스스로 닫지 못하므로 대시보드로
     window.close(); setTimeout(function(){ location.replace(BASE + SLUG + '/#' + get()); }, 800);
   }
-  /* 엣지 → 크롬으로 넘겨서 만듦. 엣지에 직접 설치하면 작업 표시줄·시작 화면 고정이 켜진 창이 뜨기 때문.
-     google-chrome: 은 크롬이 윈도우에 등록하는 전용 주소. 뒤에 // 를 붙이면 브라우저가 https 뒤 콜론을 지워 깨지므로 붙이지 않음 */
-  function toChrome(id, install){
-    function run(){ var a = document.createElement('a'); a.href = 'google-chrome:' + location.origin + BASE + SLUG + '/?pop=1#' + id; document.body.appendChild(a); a.click(); a.remove(); }
-    say('「열기」를 누르면 크롬이 열립니다. 크롬에서 「바탕화면에 추가」를 누르세요.', true);
-    $('go').textContent = '크롬 열기'; $('go').onclick = run;
-    $('alt').hidden = false; $('alt').onclick = function(e){ e.preventDefault(); $('go').textContent = '바탕화면에 추가'; install(); };
-    /* 크롬으로 넘어가면 이 작은 창은 스스로 닫힘: 크롬 창이 덮었거나, 초점이 떠난 뒤 1분 동안 돌아오지 않으면 */
-    var h = 0, on = function(){ return !$('alt').hidden; };
-    addEventListener('blur', function(){ clearTimeout(h); h = setTimeout(function(){ if (on() && !document.hasFocus()) window.close(); }, 60000); });
-    addEventListener('focus', function(){ clearTimeout(h); h = 0; });
-    document.addEventListener('visibilitychange', function(){ if (h && on() && document.visibilityState === 'hidden') window.close(); });
-    run();
-  }
   addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); evt = e; });
 
   function make(s, id){   // → 'ok' | 'cancel' | 'have' | 'none' | 'pop'
@@ -100,7 +84,7 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
       if (!ok) return 'none';
       put(s, id);
       if (other) {   // 모음 화면에서 다른 업체: 주소와 이름표를 잠깐 그 업체 것으로 바꿔 설치 확인이 한 번만 뜨게 함
-        if (typeof navigator.install !== 'function') return 'pop';
+        if (edge || typeof navigator.install !== 'function') return 'pop';   // 엣지는 설치한 화면 자체가 앱 창으로 옮겨 가므로 작은 창에서
         history.replaceState(null, '', BASE + s + '/'); link.href = BASE + s + '/manifest.webmanifest';
       }
       var had = navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().catch(function(){ return []; }) : Promise.resolve([]);
@@ -123,8 +107,9 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
   // 대시보드 안의 「바로가기」에서 온 요청
   addEventListener('message', function(e){
     var d = e.data; if (!d || d.alive !== 'shortcut' || !FROM.test(e.origin)) return;
-    (edge ? check(String(d.slug || ''), String(d.id || '')).then(function(ok){ return ok ? 'pop' : 'none'; }) : make(String(d.slug || ''), String(d.id || ''))).then(function(r){
+    make(String(d.slug || ''), String(d.id || '')).then(function(r){
       if (r === 'pop') e.source.postMessage({ alive: 'shortcut-pop' }, e.origin);   // 예전 크롬 + 모음 화면 → 작은 창으로
+      else if (r === 'ok' && edge) guide();
       else if (r) note(MSG[r], r === 'have' || r === 'none' ? 9000 : 4000);
     });
   });
@@ -132,14 +117,11 @@ button{width:min(300px,100%);margin-top:22px;padding:16px;border:0;border-radius
   function open(id){
     if (pop) {   // 예전 주소(script.google.com)로 연 대시보드에서 누른 경우의 작은 창
       history.replaceState(null, '', BASE + SLUG + '/?pop=1');
-      var install = function(){
-        say('버튼을 누르고 「설치」를 누르면 바탕화면에 아이콘이 생깁니다.', true);
-        $('go').onclick = function(){ make(SLUG, id).then(function(r){
-          if (!r) return; if (r === 'ok' && edge) return guide();
-          say(MSG[r], r === 'cancel'); if (r === 'ok') setTimeout(finish, 1500);
-        }); };
-      };
-      if (edge) toChrome(id, install); else install();
+      say('버튼을 누르고 「설치」를 누르면 바탕화면에 아이콘이 생깁니다.', true);
+      $('go').onclick = function(){ make(SLUG, id).then(function(r){
+        if (!r) return; if (r === 'ok' && edge) return guide();
+        say(MSG[r], r === 'cancel'); if (r === 'ok') setTimeout(finish, 1500);
+      }); };
       return;
     }
     if (location.hash.slice(1) !== id && !/[?&]app=1/.test(location.search)) history.replaceState(null, '', BASE + SLUG + '/#' + id);   // 주소창 주소를 복사해 보내도 열리게
