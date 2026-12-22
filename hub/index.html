@@ -1,24 +1,22 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="google" content="notranslate"><meta name="referrer" content="no-referrer">
 <title>Alive 재고 대시보드</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon.png">
 <style>
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f6f4;color:#1a1a1a;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:24px}
-main{width:min(420px,100%);background:#fff;border-radius:20px;padding:40px 32px 32px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.08)}
-img{width:112px;height:112px;display:block;margin:0 auto 20px}
-h1{font-size:21px;margin-bottom:8px}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#f6f6f4;color:#1a1a1a;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:16px}
+main{width:min(380px,100%);background:#fff;border-radius:20px;padding:28px 24px 24px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.08)}
+img{width:96px;height:96px;display:block;margin:0 auto 16px}
+h1{font-size:19px;margin-bottom:8px}
 p{font-size:14.5px;line-height:1.7;color:#666;word-break:keep-all}
-button,a.b{display:block;width:100%;margin-top:22px;padding:16px;border:0;border-radius:12px;background:#1a1a1a;color:#fff;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer;text-decoration:none}
-a.s{display:inline-block;margin-top:16px;font-size:13.5px;color:#666}
+button{display:block;width:100%;margin-top:22px;padding:16px;border:0;border-radius:12px;background:#1a1a1a;color:#fff;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer;text-decoration:none}
 [hidden]{display:none!important}
 </style></head>
 <body><main id="m" hidden>
 <img src="icon.png" alt=""><h1>Alive 재고 대시보드</h1>
 <p id="t"></p>
 <button id="go" type="button">바탕화면에 추가</button>
-<a class="s" id="open" hidden>바로가기 없이 지금 열기</a>
 </main>
 <script>
 (function(){
@@ -26,11 +24,17 @@ a.s{display:inline-block;margin-top:16px;font-size:13.5px;color:#666}
   var RE = /^[A-Za-z0-9_-]{40,}$/;
   function get(){ try { var v = localStorage.getItem(KEY) || ''; return RE.test(v) ? v : ''; } catch (e) { return ''; } }
   function link(id){ return 'https://script.google.com/macros/s/' + id + '/exec'; }
-  var id = location.hash.slice(1), saved = get();
+  function mark(on){ try { on ? localStorage.setItem(KEY + ':new', String(Date.now())) : localStorage.removeItem(KEY + ':new'); } catch (e) {} }
+  function fresh(){ try { return Date.now() - Number(localStorage.getItem(KEY + ':new') || 0) < 20000; } catch (e) { return false; } }
+  var id = location.hash.slice(1), saved = get(), edge = / Edg\//.test(navigator.userAgent);
   if (id) history.replaceState(null, '', location.pathname + location.search);
-  if (saved && (/[?&]app=1/.test(location.search) || matchMedia('(display-mode: standalone)').matches)) { location.replace(link(saved)); return; }   // 바탕화면 바로가기로 연 경우
+  if (saved && (/[?&]app=1/.test(location.search) || matchMedia('(display-mode: standalone)').matches)) {   // 바탕화면 바로가기로 연 경우 → 대시보드
+    if (fresh()) { mark(0); window.close(); setTimeout(function(){ location.replace(link(saved)); }, 400); }   // 설치 직후 크롬이 스스로 여는 창은 바로 닫음
+    else location.replace(link(saved));
+    return;
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
-  var evt = null, bad = false;
+  var evt = null, bad = false, fin = false;
   addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); evt = e; });
   if (!RE.test(id)) show(saved);
   else crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)).then(function(d){
@@ -42,18 +46,26 @@ a.s{display:inline-block;margin-top:16px;font-size:13.5px;color:#666}
   function show(v){
     $('m').hidden = false;
     if (!v) { say(bad ? '등록되지 않은 주소라 바로가기를 만들지 않았습니다. 담당자에게 알려 주세요.' : '대시보드를 열고 오른쪽 위 「바로가기」를 눌러 들어와 주세요.'); $('go').hidden = true; return; }
-    $('open').href = link(v); $('open').hidden = false;
-    say('버튼을 누르고 크롬이 물으면 「설치」를 누르세요. 바탕화면에 이 로고로 바로가기가 생깁니다.');
+    say(edge ? '「설치」를 누른 뒤 「바탕 화면 바로 가기 만들기」를 체크하고 「허용」을 누르세요.' : '버튼을 누르고 「설치」를 누르면 바탕화면에 아이콘이 생깁니다.');
+    if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(function(a){   // 이 PC에 이미 만든 경우
+      if (!a.length || fin) return;
+      $('go').hidden = true; say('이 PC에는 이미 만들어져 있습니다. 바탕화면에서 지우셨다면 ' + (edge ? '엣지 주소창에 edge://apps' : '크롬 주소창에 chrome://apps') + ' 를 넣고, 로고를 오른쪽 클릭해 바로가기를 다시 만드세요.');
+    }).catch(function(){});
   }
-  function done(){ $('go').hidden = true; say('완료되었습니다. 이제 바탕화면의 로고를 두 번 클릭하면 대시보드가 바로 열립니다. 이 창은 닫으셔도 됩니다.'); }
+  function done(){   // 설치가 끝나면 이 작은 창은 스스로 닫힘
+    if (fin) return; fin = true;
+    $('go').hidden = true; if (edge) return say('새로 뜬 창에서 「바탕 화면 바로 가기 만들기」를 체크하고 「허용」을 누르세요. 이 창은 닫으셔도 됩니다.');
+    mark(1); say('바탕화면에 추가했습니다.');
+    setTimeout(function(){ mark(0); window.close(); }, 2500);
+  }
   addEventListener('appinstalled', done);
   $('go').addEventListener('click', function(){
-    var r;
+    var r; if (!edge) mark(1);   // 엣지는 설치 뒤 뜨는 창에서 체크해야 하므로 스스로 닫지 않음
     if (typeof navigator.install === 'function') r = navigator.install();        // 크롬·엣지 158 이상
     else if (evt) { r = evt.prompt(); evt = null; }                                // 그 이전 버전
     else { say('주소창 오른쪽 끝의 설치 아이콘을 누르거나, 크롬 또는 엣지로 이 화면을 열어 주세요.'); return; }
-    Promise.resolve(r).then(function(v){ if (typeof navigator.install === 'function' || (v && v.outcome === 'accepted')) done(); })
-      .catch(function(e){ window.__err = e && e.name; say(e && e.name === 'AbortError' ? '취소했습니다. 다시 누르면 만들 수 있습니다.' : '주소창 오른쪽 끝의 설치 아이콘을 눌러 주세요.'); });
+    Promise.resolve(r).then(function(v){ if (typeof navigator.install === 'function' || (v && v.outcome === 'accepted')) done(); else mark(0); })
+      .catch(function(e){ mark(0); window.__err = e && e.name; say(e && e.name === 'AbortError' ? '취소했습니다. 다시 누르면 만들 수 있습니다.' : '주소창 오른쪽 끝의 설치 아이콘을 눌러 주세요.'); });
   });
 })();
 </script></body></html>
